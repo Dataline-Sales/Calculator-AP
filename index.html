@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dataline AP Savings Calculator</title>
+  <style>
+    :root { color-scheme: light; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
+    body { margin: 0; background:#f7f7fb; color:#111; }
+    .wrap { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    .card { background:#fff; border:1px solid #e6e6ef; border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); padding: 18px; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    h2 { font-size: 16px; margin: 0 0 10px; }
+    .grid { display:grid; gap:16px; }
+    @media (min-width: 900px){ .grid-2 { grid-template-columns: 1fr 1fr; } }
+    label { display:block; font-size: 13px; margin: 8px 0 6px; }
+    input { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d7d7e0; border-radius:10px; font-size:14px; }
+    .muted { color:#666; font-size:12px; margin-top:6px; }
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:#eef6ff; color:#0b57d0; font-size:12px; }
+    .kpi { border:1px solid #eee; border-radius:12px; padding:12px; }
+    .kpi .big { font-weight: 700; font-size: 22px; }
+    footer { color:#666; font-size:12px; margin: 18px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" style="margin-bottom:12px; display:flex; align-items:center; gap:10px; justify-content:space-between;">
+      <h1>Dataline AP Savings Calculator</h1>
+      <span class="pill">Manual vs Automated</span>
+    </div>
+
+    <div class="grid grid-2">
+      <!-- Inputs -->
+      <div class="card">
+        <h2>Inputs</h2>
+
+        <label for="manual">Manual cost per invoice (AUD)</label>
+        <input id="manual" type="number" step="0.01" value="16" />
+
+        <label for="auto">Automated cost per invoice (AUD)</label>
+        <input id="auto" type="number" step="0.01" value="3" />
+
+        <label for="volume">Invoices processed <span class="muted">(per month)</span></label>
+        <input id="volume" type="number" step="1" value="1000" />
+
+        <p class="muted">Tip: $16 manual – $3 automated → $13 saving per invoice. Change any numbers to model your case.</p>
+      </div>
+
+      <!-- Results -->
+      <div class="card">
+        <h2>Results</h2>
+        <div class="grid">
+          <div class="kpi">
+            <div class="muted">Saving per invoice</div>
+            <div id="kpiSavingEach" class="big">$0.00</div>
+            <div class="muted" id="kpiPct">0% reduction vs manual</div>
+          </div>
+
+          <div class="kpi">
+            <div class="muted">Total monthly savings</div>
+            <div id="kpiMonthly" class="big">$0.00</div>
+            <div class="muted" id="kpiDetail"></div>
+          </div>
+
+          <div class="kpi">
+            <div class="muted">Annualised savings</div>
+            <div id="kpiAnnual" class="big">$0.00</div>
+            <div class="muted">Assumes volume is monthly.</div>
+          </div>
+
+          <div class="kpi">
+            <div class="muted">Monthly cost: Manual vs Automated</div>
+            <div class="grid grid-2">
+              <div>
+                <div class="muted">Manual total</div>
+                <div id="kpiManualTotal" class="big">$0.00</div>
+              </div>
+              <div>
+                <div class="muted">Automated total</div>
+                <div id="kpiAutoTotal" class="big">$0.00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /Results -->
+    </div>
+
+    <footer>
+      Figures are illustrative and use AUD formatting. Want platform fees/payback added? Ask Dataline to enable the ROI panel.
+    </footer>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = new Intl.NumberFormat('en-AU', { style:'currency', currency:'AUD', maximumFractionDigits: 2 });
+
+    function clamp(n, min=0, max=Number.MAX_SAFE_INTEGER) {
+      return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : 0;
+    }
+
+    function recalc() {
+      const manual = clamp(parseFloat($('manual').value));
+      const auto   = clamp(parseFloat($('auto').value));
+      const vol    = clamp(parseInt($('volume').value || 0, 10), 0, 100000000);
+
+      const savingEach = Math.max(0, manual - auto);
+      const monthly = savingEach * vol;
+      const annual  = monthly * 12;
+
+      const manualTotal = manual * vol;
+      const autoTotal   = auto * vol;
+      const pct = (savingEach > 0 && manual > 0) ? (savingEach/manual)*100 : 0;
+
+      $('kpiSavingEach').textContent = fmt.format(savingEach);
+      $('kpiPct').textContent = `${pct.toFixed(0)}% reduction vs manual`;
+      $('kpiMonthly').textContent = fmt.format(monthly);
+      $('kpiAnnual').textContent = fmt.format(annual);
+      $('kpiManualTotal').textContent = fmt.format(manualTotal);
+      $('kpiAutoTotal').textContent = fmt.format(autoTotal);
+      $('kpiDetail').textContent = `${vol.toLocaleString()} invoices × ${fmt.format(savingEach)}`;
+    }
+
+    ['manual','auto','volume'].forEach(id => $(id).addEventListener('input', recalc));
+    recalc();
+  </script>
+</body>
+</html>
